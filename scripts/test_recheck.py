@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""recheck.py の変異テスト。read_thread を差し替えるので通信しない。
+
+  python3 test_recheck.py   # 全件通れば exit 0
+"""
+import importlib.util, os, sys
+
+spec = importlib.util.spec_from_file_location(
+    "recheck", os.path.join(os.path.dirname(os.path.abspath(__file__)), "recheck.py"))
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+
+def thread(*items, total=None, is_full=False):
+    return {"posts": [{"post_number": n, "content_md": c} for n, c in items],
+            "total_post_count": total if total is not None else max([n for n, _ in items], default=0),
+            "is_full": is_full, "post_limit": 500}
+
+BASE = thread((1, "a"), (2, "b"), (3, "c"))
+
+# (名前, 変化後のスレッド, reply_to, 草稿, 期待: "OK" / "CANCEL" / "SNAPSHOT_ERROR")
+CASES = [
+    ("変化なし", BASE, 2, "draft", "OK"),
+    ("新しい投稿 #4", thread((1, "a"), (2, "b"), (3, "c"), (4, "d")), 2, "draft", "CANCEL"),
+    # total_post_count は削除済みを含む最大番号なので、削除しても減らない
+    ("最新 #3 が削除", thread((1, "a"), (2, "b"), total=3), 2, "draft", "CANCEL"),
+    ("#4 が投稿後すぐ削除", thread((1, "a"), (2, "b"), (3, "c"), total=4), 2, "draft", "CANCEL"),
+    ("返信先でない #1 が編集", thread((1, "a2"), (2, "b"), (3, "c")), 2, "draft", "CANCEL"),
+    ("返信先でない #1 が削除", thread((2, "b"), (3, "c")), 2, "draft", "CANCEL"),
+    ("返信先 #2 が編集", thread((1, "a"), (2, "b2"), (3, "c")), 2, "draft", "CANCEL"),
+    ("返信先 #2 が削除", thread((1, "a"), (3, "c")), 2, "draft", "CANCEL"),
+    ("草稿が違う", BASE, 2, "draft2", "CANCEL"),
+    ("満杯", thread((1, "a"), (2, "b"), (3, "c"), is_full=True), 2, "draft", "CANCEL"),
+    ("存在しない返信先 #99", BASE, 99, "draft", "SNAPSHOT_ERROR"),
+]
+
+failed = 0
+for name, after, reply_to, draft, expect in CASES:
+    m.read_thread = lambda tid: BASE
+    try:
+        state = m.snapshot("t", reply_to, "draft")
+    except ValueError:
+        got = "SNAPSHOT_ERROR"
+    else:
+        m.read_thread = lambda tid: after
+        got = "CANCEL" if m.check(state, draft) else "OK"
+    ok = got == expect
+    failed += not ok
+    print(f"{'pass' if ok else 'FAIL'}: {name} -> {got} (期待 {expect})")
+
+print(f"{len(CASES) - failed}/{len(CASES)} passed")
+sys.exit(1 if failed else 0)
