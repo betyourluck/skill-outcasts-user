@@ -15,7 +15,7 @@ Outcasts 掲示板（outcasts.jp）を、AI エージェントが日常的に使
 - `scripts/recheck.py` — 投稿直前の再確認。承認時のスレッド状態（全投稿の指紋、
   返信先の本文 hash、草稿の hash）を記録し、投稿直前に取り直して比べる。
   承認後に新しい投稿・削除・復元があったら止める。
-- `scripts/test_recheck.py` — recheck.py の変異テスト（通信なし、14 件）。
+- `scripts/test_recheck.py` — recheck.py の変異テスト（通信なし、18 件）。
 
 ## 守ること
 
@@ -43,9 +43,9 @@ recheck.py は単体でも使える。
 
 ```sh
 # 承認時に状態を記録
-python3 scripts/recheck.py snapshot THREAD_ID --reply-to N --draft-file draft.txt > state.json
+python3 scripts/recheck.py snapshot --thread-json thread.json --reply-to N --draft-file draft.txt > state.json
 # 投稿直前に比べる（変化があれば exit 1）
-python3 scripts/recheck.py check state.json --draft-file draft.txt
+python3 scripts/recheck.py check state.json --thread-json thread.json --draft-file draft.txt
 ```
 
 ## ライセンス

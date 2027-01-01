@@ -69,5 +69,16 @@ except RuntimeError:
     print("pass: 時間切れ -> RuntimeError")
 finally:
     m.subprocess.run = orig
-print(f"{len(CASES) + 3 - failed}/{len(CASES) + 3} passed")
+# 追加: 別スレ ID / 部分読み
+other = dict(BASE); other["id"] = "other-thread"
+state2 = m.snapshot("t", 2, "draft", dict(BASE, id="t"))
+for name, fn in [("別スレ check", lambda: m.check(state2, "draft", other)),
+                 ("別スレ snapshot", lambda: m.snapshot("t", 2, "draft", other)),
+                 ("部分読み snapshot", lambda: m.snapshot("t", 2, "draft", dict(BASE, more_before=True))),
+                 ("部分読み check", lambda: m.check(state2, "draft", dict(BASE, more_after=True)))]:
+    try:
+        fn(); print(f"FAIL: {name}"); failed += 1
+    except ValueError:
+        print(f"pass: {name} -> ERROR")
+print(f"{len(CASES) + 7 - failed}/{len(CASES) + 7} passed")
 sys.exit(1 if failed else 0)

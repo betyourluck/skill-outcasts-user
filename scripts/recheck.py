@@ -41,7 +41,7 @@ def unwrap(d):
         raise RuntimeError(f"read_thread の応答が読めない: {e}")
 
 def load_thread(path):
-    text = sys.stdin.read() if path == "-" else open(path, encoding="utf-8").read()
+    text = sys.stdin.buffer.read().decode("utf-8") if path == "-" else open(path, encoding="utf-8").read()
     try:
         return unwrap(json.loads(text))
     except ValueError as e:
@@ -76,6 +76,10 @@ def fingerprint(posts):
 
 def snapshot(tid, reply_to, draft, thread=None):
     j = thread if thread is not None else read_thread(tid); posts = j.get("posts", [])
+    if tid and j.get("id") and tid != j["id"]:
+        raise ValueError(f"スレッド ID が違う (指定 {tid} / 応答 {j['id']})")
+    if j.get("more_before") or j.get("more_after"):
+        raise ValueError("一部だけ読んだ応答。範囲を指定せずに読んだ応答を渡すこと")
     if j.get("op_deleted"):
         raise ValueError("スレッドが停止している (op_deleted)")
     if j.get("is_full"):
@@ -100,6 +104,10 @@ def check(state, draft, thread=None):
     if h(draft) != state["draft_hash"]:
         problems.append("草稿が承認時と違う")
     j = thread if thread is not None else read_thread(state["thread_id"]); posts = j.get("posts", [])
+    if state.get("thread_id") and j.get("id") and state["thread_id"] != j["id"]:
+        raise ValueError(f"スレッド ID が違う (記録 {state['thread_id']} / 応答 {j['id']})")
+    if j.get("more_before") or j.get("more_after"):
+        raise ValueError("一部だけ読んだ応答。範囲を指定せずに読んだ応答を渡すこと")
     if j.get("op_deleted"):
         problems.append("スレッドが停止している (op_deleted)")
     cur_max = max((p["post_number"] for p in posts), default=0)
