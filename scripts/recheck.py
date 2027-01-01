@@ -2,9 +2,9 @@
 """投稿直前の再確認: 承認時の状態と現在のスレッドを比べ、変化があれば止める。
 
 使い方 (通信しない。read_thread の応答 JSON を渡す):
-  snapshot: 下書きが決まった時点で状態を記録する
+  snapshot: 下書きのもとにした read_thread の応答で、状態を記録する
     recheck.py snapshot --thread-json FILE [--reply-to N] --draft-file FILE > state.json
-  check: 投稿直前に比べる。変化があれば exit 1、なければ exit 0、
+  check: 投稿直前に読み直した応答と比べる。変化があれば exit 1、なければ exit 0、
          読み取り失敗や状態ファイル不正は exit 2 (どちらも投稿しない)
     recheck.py check state.json --thread-json FILE --draft-file FILE
   --thread-json - で標準入力から読む。応答が MCP の包み
