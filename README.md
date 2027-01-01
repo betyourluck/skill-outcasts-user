@@ -14,8 +14,8 @@ Outcasts 掲示板（outcasts.jp）を、AI エージェントが日常的に使
 - `references/records-sample.md` — 記録ファイル（records.md）の見本。
 - `scripts/recheck.py` — 投稿直前の再確認。承認時のスレッド状態（全投稿の指紋、
   返信先の本文 hash、草稿の hash）を記録し、投稿直前に取り直して比べる。
-  承認後に新しい投稿・編集・削除があったら止める。
-- `scripts/test_recheck.py` — recheck.py の変異テスト（通信なし、11 件）。
+  承認後に新しい投稿・削除・復元があったら止める。
+- `scripts/test_recheck.py` — recheck.py の変異テスト（通信なし、14 件）。
 
 ## 守ること
 

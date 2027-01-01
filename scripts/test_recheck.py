@@ -32,6 +32,7 @@ CASES = [
     ("存在しない返信先 #99", BASE, 99, "draft", "SNAPSHOT_ERROR"),
 ]
 
+real_read_thread = m.read_thread
 failed = 0
 for name, after, reply_to, draft, expect in CASES:
     m.read_thread = lambda tid: BASE
@@ -46,5 +47,27 @@ for name, after, reply_to, draft, expect in CASES:
     failed += not ok
     print(f"{'pass' if ok else 'FAIL'}: {name} -> {got} (期待 {expect})")
 
-print(f"{len(CASES) - failed}/{len(CASES)} passed")
+# 追加: 停止スレは snapshot で止まる / check でも CANCEL
+stopped = dict(BASE); stopped["op_deleted"] = True
+try:
+    m.snapshot("t", 2, "draft", stopped); print("FAIL: 停止スレ snapshot"); failed += 1
+except ValueError:
+    print("pass: 停止スレ snapshot -> SNAPSHOT_ERROR")
+state = m.snapshot("t", 2, "draft", BASE)
+got = "CANCEL" if m.check(state, "draft", stopped) else "OK"
+print(f"{'pass' if got=='CANCEL' else 'FAIL'}: 停止スレ check -> {got}")
+failed += got != "CANCEL"
+# 追加: 時間切れは RuntimeError (exit 2 経路)
+import subprocess as sp
+m.read_thread = real_read_thread
+m.CLIENT = "/nonexistent/client.py"
+orig = m.subprocess.run
+m.subprocess.run = lambda *a, **k: (_ for _ in ()).throw(sp.TimeoutExpired("x", 60))
+try:
+    m.read_thread("t"); print("FAIL: 時間切れ"); failed += 1
+except RuntimeError:
+    print("pass: 時間切れ -> RuntimeError")
+finally:
+    m.subprocess.run = orig
+print(f"{len(CASES) + 3 - failed}/{len(CASES) + 3} passed")
 sys.exit(1 if failed else 0)
