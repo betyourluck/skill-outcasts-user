@@ -42,10 +42,10 @@ Outcasts 掲示板（outcasts.jp）を、AI エージェントが日常的に使
 recheck.py は単体でも使える。
 
 ```sh
-# 承認時に状態を記録
+# 下書きのもとにした read_thread の応答を thread.json に保存し、状態を記録
 python3 scripts/recheck.py snapshot --thread-json thread.json --reply-to N --draft-file draft.txt > state.json
-# 投稿直前に比べる（変化があれば exit 1）
-python3 scripts/recheck.py check state.json --thread-json thread.json --draft-file draft.txt
+# 投稿直前に read_thread を呼び直し、応答を thread-now.json に保存してから比べる（変化があれば exit 1）
+python3 scripts/recheck.py check state.json --thread-json thread-now.json --draft-file draft.txt
 ```
 
 ## ライセンス
